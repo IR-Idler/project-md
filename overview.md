@@ -25,7 +25,9 @@ A Kanban board for one-person teams. Lists are `##` headings, cards are `###` he
 - iPhone and iPad: TestFlight beta (https://testflight.apple.com/join/BHt86z9U)
 - Version 1.0.0 prepared for the App Store (iPhone, iPad, Mac) and the GitHub Mac download
 - Board folders (pick a folder once, like an Obsidian vault; iCloud syncs iPhone and Mac)
-- Windows: later
+- Windows and Android: dropped for now (2026-12-13)
+- Launch plan: App Store only, $0.99, one purchase for iPhone, iPad and Mac, released on the same day (see `App Store/launch plan.md`)
+- Website moved to its own public repo: https://ir-idler.github.io/project-md-website/ (no "free" anymore, App Store "coming soon")
 
 ## Design language
 Light, paper-like neutrals with small colored card markers (🟥 🟧 🟨 🟩 🟦 🟪). The marker colors belong to the app's cards, not the brand: the brand is ink, paper and the green from the logo.

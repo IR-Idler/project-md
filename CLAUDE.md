@@ -33,7 +33,7 @@ included, in plain language.
 | macOS, GitHub download | `.dmg` built by GitHub Actions when a `v*` tag is pushed (`.github/workflows/release.yml`). Not notarized. | Live |
 | macOS, Mac App Store | Same code built with the Cargo feature `app-store` by `scripts/build-mac-app-store.sh <build number>`, uploaded with Transporter | Prepared, not submitted yet |
 | iPhone and iPad | Tauri iOS project in `src-tauri/gen/apple`, archived in Xcode and uploaded to TestFlight | TestFlight beta |
-| Windows, Android | Not started | Later |
+| Windows, Android | Dropped (2026-12-13); may never happen | — |
 
 Bundle ID everywhere: `com.projectmd.board`, team `PYSRU834C2`. The Mac App
 Store version is meant to share the iPhone app's App Store Connect record.
@@ -162,9 +162,14 @@ downloaded from developer.apple.com. One-time setup steps are in `README.md`.
 
 ## Website
 
-`docs/` is the website (one static `index.html`), served by GitHub Pages from
-`main` at https://ir-idler.github.io/project-md/. Changes to it go live when
-pushed to `main`.
+The website lives in its own public repo, `IR-Idler/project-md-website`,
+checked out in `website/` (ignored by this repo), served by GitHub Pages at
+https://ir-idler.github.io/project-md-website/. It has the home page plus
+`support.html` and `privacy.html`, which the App Store listing links to.
+Changes go live when pushed to that repo's `main`. `docs/` here only
+redirects the old address (ir-idler.github.io/project-md/) to the new one.
+
+App Store listing text and the launch steps: `App Store/`.
 
 ## Working rules
 

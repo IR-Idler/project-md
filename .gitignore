@@ -6,3 +6,6 @@ src-tauri/gen/schemas
 
 # Mac App Store provisioning profile (download from developer.apple.com)
 src-tauri/appstore/embedded.provisionprofile
+
+# Website: its own public repo (IR-Idler/project-md-website)
+website/

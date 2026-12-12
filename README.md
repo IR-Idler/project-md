@@ -11,7 +11,6 @@ Markdown file, so your boards work on any device and in any editor.
 | --- | --- |
 | **macOS** (Apple silicon & Intel) | [Download Project-MD-macOS.dmg](https://github.com/IR-Idler/project-md/releases/latest/download/Project-MD-macOS.dmg) · [all releases](https://github.com/IR-Idler/project-md/releases) |
 | **iPhone & iPad** | [Join the TestFlight beta](https://testflight.apple.com/join/BHt86z9U) |
-| **Windows** | Coming later |
 
 **Install on a Mac:** open the `.dmg` and drag Project MD to Applications. The app
 is signed and notarized by Apple, so it opens without a warning.
