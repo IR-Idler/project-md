@@ -4,5 +4,21 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Board folders: the app's iCloud Drive folder, shown in Files and Finder as "Project MD". -->
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.projectmd.board</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Project MD</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
+	<!-- Only asked in development builds, which load the app from the Mac over Wi-Fi. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Only used while testing: loads the app from the developer's Mac.</string>
 </dict>
 </plist>

@@ -23,6 +23,7 @@ A Kanban board for one-person teams. Lists are `##` headings, cards are `###` he
 ## Current state
 - macOS download available on GitHub Releases (signed and notarized)
 - iPhone and iPad: TestFlight beta (https://testflight.apple.com/join/BHt86z9U)
+- Board folders (pick a folder once, like an Obsidian vault; iCloud syncs iPhone and Mac): on main, in the next release
 - Windows: later
 
 ## Design language

@@ -45,11 +45,29 @@ Text below the card     -> the card's notes
 - Drag cards between lists, drag list headers to reorder, double-click a header to rename
 - The header shows the card count; hover it for "sort by urgency" and delete, › hides the cards
 
+**Board folders**
+- On first launch the app asks where your boards live, like an Obsidian vault:
+  create a folder in **iCloud** (same boards on iPhone and Mac) or on this device,
+  or choose any existing folder (Files on iPhone, Finder on Mac)
+- A folder in iCloud is the app's own folder, "iCloud Drive › Project MD", in
+  Files and Finder. The GitHub Mac app finds it once the iPhone app has made it;
+  before that it can use any folder in iCloud Drive with "Choose existing folder…"
+- New boards go straight into the open folder (only the name is asked), and the
+  + menu (Mac) or the board menu (iPhone) lists every board in it
+- Switch folders with ⇧⌘O, File › Board Folders…, the + / board menu or Settings › Board folder
+- iPhone: long press a board in the board menu; Mac: right-click its tab.
+  Then **Rename** or **Delete**
+  (moves it to the Trash on a Mac, to Recently Deleted in Files on iPhone)
+- Long press (Mac: right-click) a folder in Board Folders: **Rename** or **Remove from Board Folders**
+  (only takes it off the list; the folder and its boards stay where they are,
+  and choosing the folder again brings it back)
+- "Open file…" still opens single files from anywhere
+
 **Board**
 - ⌘F search (matches are highlighted) · Filter button: by color and urgency
 - ⌘+ / ⌘− / ⌘0 zoom · ⌘O open files · ⌘N new board · ⌘W close tab · ⌘1–9 switch tabs
 - Drag tabs to reorder them
-- ⌘, (or the gear button; on iPhone the board menu) opens Settings (light / dark / system appearance)
+- ⌘, (on the Mac also Project MD › Settings… in the menu bar; on iPad the gear button; on iPhone the board menu) opens Settings (light / dark / system appearance)
 - The Mac app checks GitHub Releases once a day and offers new versions (Project MD → Check for Updates… checks now)
 - Drop `.md` files on the window, or use Finder's "Open With → Project MD"
 
@@ -77,3 +95,35 @@ git tag v0.2.0 && git push origin v0.2.0
 GitHub Actions ([release.yml](.github/workflows/release.yml)) builds a universal
 macOS `.dmg` and attaches it to the release as `Project-MD-macOS.dmg`.
 The website lives in [`docs/`](docs/) and is served by GitHub Pages from `main`.
+
+## Mac App Store
+
+The Mac App Store version is the same app built with the `app-store` feature
+and [`tauri.appstore.conf.json`](src-tauri/tauri.appstore.conf.json). It differs
+from the GitHub download in two ways:
+
+- It runs in Apple's sandbox ([entitlements](src-tauri/appstore/Entitlements.plist)).
+  It can only open boards the user picked, dropped on the window or opened from
+  Finder, and keeps a security-scoped bookmark for each so they reopen after a relaunch.
+- It has no GitHub update check (no menu item, no Settings row): the App Store updates it.
+
+**One-time setup** at developer.apple.com and App Store Connect:
+
+1. Certificates → create **Apple Distribution** and **Mac Installer Distribution**,
+   download both and double-click them to add them to the keychain.
+2. Identifiers → `com.projectmd.board` (already exists for iOS) → make sure macOS is allowed.
+3. Profiles → new **Mac App Store Connect** profile for `com.projectmd.board` with the
+   Apple Distribution certificate. Save it as `src-tauri/appstore/embedded.provisionprofile`
+   (git ignores it).
+4. App Store Connect → Project MD → add the **macOS** platform. The Mac version
+   shares the iPhone app's listing; it needs its own Mac screenshots (e.g. 2880×1800).
+
+**Each release:**
+
+```bash
+scripts/build-mac-app-store.sh 1
+```
+
+The number is the build number and must go up with every upload. The script
+prints the path of a signed `.pkg`: drag it into Apple's Transporter app to
+upload, then pick the build in App Store Connect and submit it for review.

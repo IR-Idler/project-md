@@ -3,7 +3,27 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ask, open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { highlight, renderNotes } from "./markdown";
-import { createBoard, haptic, isIOS, isNative, onFileChanged, onMenu, onOpenRequest, readFile, unwatchFile, watchFile, writeFile } from "./backend";
+import {
+  type BoardEntry,
+  createBoard,
+  deleteBoard,
+  haptic,
+  isIOS,
+  isNative,
+  listBoards,
+  onFileChanged,
+  onFolderChanged,
+  onMenu,
+  onOpenRequest,
+  readFile,
+  renameItem,
+  unwatchFile,
+  unwatchFolder,
+  watchFile,
+  watchFolder,
+  writeFile,
+} from "./backend";
+import { currentFolder, currentFolderName, firstRun, initFolders, openFolders } from "./folders";
 import {
   Board,
   Card,
@@ -20,6 +40,7 @@ import {
 } from "./parser";
 import { NoteEditor } from "./noteEditor";
 import { openSettings } from "./settings";
+import { actionSheet, askText, onLongPress } from "./sheet";
 import { checkForUpdates } from "./updates";
 import "./styles.css";
 
@@ -427,7 +448,7 @@ async function addFiles() {
 }
 
 /** Small in-app sheet asking for a board name. Resolves null on cancel. */
-function askBoardName(): Promise<string | null> {
+function askBoardName(where = isIOS ? "Saved in Files › On My iPhone › Project MD" : ""): Promise<string | null> {
   return new Promise((resolve) => {
     const back = el("div", "sheet-backdrop");
     const form = el("form", "sheet") as HTMLFormElement;
@@ -449,7 +470,7 @@ function askBoardName(): Promise<string | null> {
     ok.textContent = "Create";
     row.append(cancel, ok);
     const hint = el("p", "sheet-hint");
-    hint.textContent = isIOS ? "Saved in Files › On My iPhone › Project MD" : "";
+    hint.textContent = where;
     form.append(label, input, hint, row);
     back.append(form);
     document.body.append(back);
@@ -477,6 +498,19 @@ function askBoardName(): Promise<string | null> {
 }
 
 async function newBoard() {
+  // A board folder is open: the board goes there, only the name is asked.
+  const folder = currentFolder();
+  if (folder) {
+    const name = await askBoardName(`Saved in ${currentFolderName()}`);
+    if (name == null) return;
+    try {
+      await openPath(await createBoard(name, folder));
+      refreshFolder();
+    } catch (e) {
+      alertError(`Could not create the board: ${e}`);
+    }
+    return;
+  }
   if (isIOS) {
     // iOS has no "save as" panel that leaves a file we can keep writing to,
     // so boards are created in the app's own Documents folder.
@@ -607,6 +641,10 @@ function renderTabs() {
         if (e.button !== 0 || (e.target as HTMLElement).closest(".tab-close")) return;
         beginTabDrag(e, t);
         if (i !== active) switchTab(i);
+      });
+      d.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        boardActions({ name: t.name, path: t.path });
       });
       d.append(name, x);
       return d;
@@ -1566,6 +1604,189 @@ searchEl.addEventListener("blur", () => {
   if (!searchEl.value) topbarEl.classList.remove("searching");
 });
 
+// ---------------------------------------------------------------- board folder
+
+/** The boards in the open board folder, for the board menus. */
+let folderBoards: BoardEntry[] = [];
+let watchedFolder: string | null = null;
+
+async function refreshFolder() {
+  const folder = currentFolder();
+  if (!folder) {
+    folderBoards = [];
+    return;
+  }
+  try {
+    folderBoards = await listBoards(folder);
+  } catch (e) {
+    console.error("listing boards failed", folder, e);
+    folderBoards = [];
+  }
+  renderSwitcher();
+  if (!addPop.hidden) renderAddPop();
+}
+
+/** Opens a board folder: watch it, list its boards, show one of them. */
+async function useFolder(path: string, showBoard: boolean) {
+  if (watchedFolder && watchedFolder !== path) unwatchFolder(watchedFolder).catch(() => {});
+  watchedFolder = path;
+  watchFolder(path).catch((e) => console.error("watch folder failed", e));
+  await refreshFolder();
+  if (!showBoard) return;
+  // Already showing a board from this folder? Keep it.
+  const inFolder = (p: string) => folderBoards.some((b) => b.path === p);
+  const open = tabs.findIndex((t) => inFolder(t.path));
+  if (cur() && inFolder(cur()!.path)) return;
+  if (open >= 0) switchTab(open);
+  else if (folderBoards.length) {
+    // The most recently changed board.
+    const last = [...folderBoards].sort((a, b) => b.modified - a.modified)[0];
+    await openPath(last.path);
+  } else render(true);
+}
+
+onFolderChanged((path) => {
+  if (path === currentFolder()) refreshFolder();
+});
+
+/** An open board's file moved (renamed, or its folder was). */
+function retarget(t: Tab, to: string) {
+  unwatchFile(t.path).catch(() => {});
+  t.path = to;
+  t.name = baseName(to);
+  watchFile(to).catch((e) => console.error("watch failed", e));
+}
+
+initFolders({
+  choose: (path) => useFolder(path, true),
+  canClose: () => tabs.length > 0 || !!currentFolder(),
+  renamed: (from, to) => {
+    for (const t of tabs) if (t.path.startsWith(from + "/")) retarget(t, to + t.path.slice(from.length));
+    if (watchedFolder === from) useFolder(to, false);
+    render();
+    persist();
+  },
+  cleared: () => {
+    if (watchedFolder) unwatchFolder(watchedFolder).catch(() => {});
+    watchedFolder = null;
+    folderBoards = [];
+    render();
+  },
+});
+
+/** The Mac app (not iPhone/iPad, not the browser preview). */
+const macApp = isNative && !isIOS;
+
+// Rename or delete a board: long press on it in the iPhone board menu, or
+// right-click its tab on a Mac.
+type BoardRef = { name: string; path: string };
+function boardActions(b: BoardRef) {
+  actionSheet(b.name, [
+    { label: "Rename", asks: true, run: () => renameBoard(b) },
+    { label: "Delete", asks: true, danger: true, run: () => removeBoard(b) },
+  ]);
+}
+
+/** Writes a board's pending changes now (before its file is renamed). */
+async function flush(t: Tab | undefined) {
+  if (t && saveTimers.has(t)) {
+    clearTimeout(saveTimers.get(t));
+    await save(t);
+  }
+}
+
+async function renameBoard(b: BoardRef) {
+  const name = await askText({ title: "Rename board", value: b.name, ok: "Rename" });
+  if (!name || name === b.name) return;
+  const t = tabs.find((x) => x.path === b.path);
+  await flush(t);
+  let to: string;
+  try {
+    to = await renameItem(b.path, name);
+  } catch (e) {
+    alertError(`Could not rename the board: ${e}`);
+    return;
+  }
+  if (t) retarget(t, to);
+  render();
+  persist();
+  refreshFolder();
+}
+
+async function removeBoard(b: BoardRef) {
+  const where = isIOS ? "It moves to Recently Deleted in the Files app." : "It moves to the Trash.";
+  const msg = `Delete “${b.name}”? ${where}`;
+  const ok = isNative
+    ? await ask(msg, { title: "Delete board", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" })
+    : confirm(msg);
+  if (!ok) return;
+  // Close it without saving, so the file isn't written back.
+  const i = tabs.findIndex((x) => x.path === b.path);
+  if (i >= 0) {
+    const t = tabs[i];
+    clearTimeout(saveTimers.get(t));
+    saveTimers.delete(t);
+    closeTab(i);
+  }
+  try {
+    await deleteBoard(b.path);
+  } catch (e) {
+    alertError(`Could not delete the board: ${e}`);
+  }
+  await refreshFolder();
+  // Phone: keep showing a board from the folder.
+  if (!cur() && folderBoards.length) openPath(folderBoards[0].path);
+}
+
+/** Menu rows for the folder's boards: tap opens (or shows) the board. */
+function folderItems(after: () => void, withHead = true): HTMLElement[] {
+  if (!folderBoards.length) return [];
+  const head = el("div", "menu-head");
+  head.textContent = currentFolderName();
+  return [
+    ...(withHead ? [head] : []),
+    ...folderBoards.map((b) => {
+      const isCur = cur()?.path === b.path;
+      const item = el("button", "menu-item" + (isCur ? " active" : ""));
+      const mark = el("span", "menu-check");
+      mark.textContent = isCur ? "✓" : "";
+      const name = el("span", "menu-name");
+      name.textContent = b.cloud ? `${b.name} ☁︎` : b.name;
+      item.append(mark, name);
+      item.addEventListener("click", () => {
+        after();
+        openPath(b.path);
+      });
+      // Mac: right-click the board's tab instead.
+      if (!macApp)
+        onLongPress(item, () => {
+          after();
+          boardActions(b);
+        });
+      return item;
+    }),
+    ...(withHead ? [el("div", "menu-sep")] : []),
+  ];
+}
+
+/** Small line icons (fixed markup, never file content). */
+function icon(paths: string, cls = "bp-icon"): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", cls);
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = paths;
+  return svg;
+}
+const ICON = {
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z" />',
+  folder: '<path d="M3 6.5h6l2 2h10v10H3z" />',
+  plus: '<path d="M12 5v14M5 12h14" />',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" />',
+  // Feather "settings" (MIT).
+  gear: '<circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />',
+};
+
 // ---------------------------------------------------------------- board switcher (phone)
 
 const switchBtn = $("#board-switch");
@@ -1575,7 +1796,28 @@ const boardNameEl = $("#board-name");
 function renderSwitcher() {
   boardNameEl.textContent = cur()?.name ?? "Project MD";
   if (boardPop.hidden) return;
-  const items: HTMLElement[] = tabs.map((t, i) => {
+  const close = () => (boardPop.hidden = true);
+
+  // Top: the open board folder; tap to switch folders.
+  const folder = currentFolder();
+  const head = el("button", "bp-head");
+  const cloud = !!folder && /Mobile(%20| )Documents/.test(folder);
+  const headName = el("span", "bp-head-name");
+  headName.textContent = folder ? currentFolderName() : "Choose a board folder";
+  const chev = el("span", "bp-chev");
+  chev.textContent = "›";
+  head.append(icon(cloud ? ICON.cloud : ICON.folder), headName, chev);
+  head.addEventListener("click", () => {
+    close();
+    openFolders();
+  });
+
+  // Middle: the boards (scrolls when there are many).
+  const list = el("div", "bp-list");
+  list.append(...folderItems(close, false));
+  // Without a board folder, list the open boards instead.
+  const others = folder ? [] : tabs.map((t, i) => [t, i] as const);
+  for (const [t, i] of others) {
     const b = el("button", "menu-item" + (i === active ? " active" : ""));
     const mark = el("span", "menu-check");
     mark.textContent = i === active ? "✓" : "";
@@ -1591,27 +1833,33 @@ function renderSwitcher() {
     });
     b.append(mark, name, x);
     b.addEventListener("click", () => {
-      boardPop.hidden = true;
+      close();
       if (i !== active) switchTab(i);
     });
-    return b;
-  });
-  if (items.length) items.push(el("div", "menu-sep"));
-  const mk = (label: string, fn: () => void) => {
-    const b = el("button", "menu-item");
-    const pad = el("span", "menu-check");
-    const name = el("span", "menu-name");
-    name.textContent = label;
-    b.append(pad, name);
+    list.append(b);
+  }
+  if (!list.childElementCount) {
+    const none = el("div", "bp-none");
+    none.textContent = folder ? "No boards in this folder yet." : "No boards open.";
+    list.append(none);
+  }
+
+  // Bottom: actions, as buttons rather than list rows.
+  const foot = el("div", "bp-foot");
+  const act = (svg: string, label: string, fn: () => void) => {
+    const b = el("button", "bp-act");
+    const l = el("span");
+    l.textContent = label;
+    b.append(icon(svg), l);
     b.addEventListener("click", () => {
-      boardPop.hidden = true;
+      close();
       fn();
     });
     return b;
   };
-  items.push(mk("New board…", newBoard), mk("Open file…", addFiles));
-  items.push(el("div", "menu-sep"), mk("Settings…", showSettings));
-  boardPop.replaceChildren(...items);
+  foot.append(act(ICON.plus, "New board", newBoard), act(ICON.file, "Open file", addFiles), act(ICON.gear, "Settings", showSettings));
+
+  boardPop.replaceChildren(head, list, foot);
 }
 
 switchBtn.addEventListener("click", () => {
@@ -1739,6 +1987,9 @@ function runAction(id: string) {
     case "settings":
       showSettings();
       break;
+    case "folders":
+      if (!modal) openFolders();
+      break;
     case "check-updates":
       checkForUpdates(true);
       break;
@@ -1765,7 +2016,7 @@ window.addEventListener("keydown", (e) => {
     const action =
       k === "z" ? (e.shiftKey ? "redo" : "undo")
       : k === "w" ? "close-tab"
-      : k === "o" ? "open"
+      : k === "o" ? (e.shiftKey ? "folders" : "open")
       : k === "n" ? "new"
       : k === "f" ? "find"
       : k === "=" || k === "+" ? "zoom-in"
@@ -1848,9 +2099,31 @@ window.addEventListener("keydown", (e) => {
 // ---------------------------------------------------------------- top bar & startup
 
 const addPop = $("#add-pop");
+const addFixed = [...addPop.children] as HTMLElement[];
+const addFolders = el("button", "menu-item");
+addFolders.innerHTML = 'Board folders…<span class="menu-key">⇧⌘O</span>'; // fixed text
+addFolders.addEventListener("click", () => {
+  addPop.hidden = true;
+  openFolders();
+});
+/** Mac + menu: the folder's boards, then New board / Open file / Board folders. */
+function renderAddPop() {
+  const boards = folderItems(() => (addPop.hidden = true), false);
+  const parts: HTMLElement[] = [];
+  if (boards.length) {
+    const head = el("div", "menu-head");
+    head.textContent = currentFolderName();
+    const list = el("div", "menu-scroll");
+    list.append(...boards);
+    parts.push(head, list, el("div", "menu-sep"));
+  }
+  addPop.replaceChildren(...parts, ...addFixed, addFolders);
+}
 $("#add-btn").addEventListener("click", () => {
   addPop.hidden = !addPop.hidden;
   if (addPop.hidden) return;
+  renderAddPop();
+  refreshFolder();
   // Keep the menu on screen when the button sits near the right edge.
   addPop.style.left = "";
   const r = addPop.getBoundingClientRect();
@@ -1896,10 +2169,17 @@ if (isNative) {
     session = null;
   }
   const paths = session?.paths?.length ? session.paths : isNative ? [] : ["/demo/hello.md"];
+  // iPhone: boards in a folder chosen in Files are only reachable once the
+  // folder's access is open again, so touch the folder first.
+  if (currentFolder()) await listBoards(currentFolder()!).catch(() => {});
   for (const p of paths) await openPath(p, false);
   if (tabs.length) active = Math.min(Math.max(session?.active ?? 0, 0), tabs.length - 1);
   render(true);
   persist();
+  // Board folder: reopen it, or ask for one on first launch.
+  const folder = currentFolder();
+  if (folder) await useFolder(folder, !tabs.length);
+  else if (firstRun()) openFolders();
   // Mac app: look for a newer release (at most once a day), after startup.
   if (isNative) setTimeout(() => checkForUpdates(), 3000);
   onOpenRequest(async (ps) => {

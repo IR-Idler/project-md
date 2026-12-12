@@ -50,7 +50,7 @@
           <button id="empty-open" class="btn">Open file…</button>
           <button id="empty-new" class="btn">New board…</button>
         </div>
-        <p class="hint">## heading = list · ### heading = card · keys 1–6 = color</p>
+        <p class="hint"><span>## heading = list</span> · <span>### heading = card</span><span class="hint-keys"> · keys 1–6 = color</span></p>
       </div>
     </div>
     <section id="settings-page" hidden aria-label="Settings">
@@ -97,6 +97,12 @@
           </div>
         </div>
         <div class="set-section">
+          <h2>Boards</h2>
+          <div class="set-group">
+            <button class="set-row" id="settings-folder" type="button"><span>Board folder</span><span class="set-value"><span id="settings-folder-name">None</span> ›</span></button>
+          </div>
+        </div>
+        <div class="set-section">
           <h2>Appearance</h2>
           <div class="set-group" role="radiogroup" aria-label="Appearance">
             <button class="set-row" role="radio" data-theme-option="system"><span>System</span><svg class="set-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg></button>
@@ -129,6 +135,7 @@
             <div class="set-row set-static"><span>Search</span><kbd>⌘F</kbd></div>
             <div class="set-row set-static"><span>New board</span><kbd>⌘N</kbd></div>
             <div class="set-row set-static"><span>Open file</span><kbd>⌘O</kbd></div>
+            <div class="set-row set-static"><span>Board folders</span><kbd>⇧⌘O</kbd></div>
             <div class="set-row set-static"><span>Close tab</span><kbd>⌘W</kbd></div>
             <div class="set-row set-static"><span>Switch tabs</span><kbd>⌘1 – ⌘9</kbd></div>
             <div class="set-row set-static"><span>Zoom in / out / reset</span><kbd>⌘+ / ⌘− / ⌘0</kbd></div>
@@ -142,6 +149,50 @@
             <button class="set-row" id="check-updates"><span id="update-label">Check for Updates</span><span id="update-status" class="set-value"></span></button>
           </div>
         </div>
+      </div>
+    </section>
+    <section id="folders-page" hidden aria-label="Board folders">
+      <header class="set-bar" data-tauri-drag-region>
+        <button id="folders-back" class="bar-btn bar-left" type="button" hidden>‹ Back</button>
+        <h1 id="folders-title" data-tauri-drag-region>Board Folders</h1>
+        <button id="folders-done" class="bar-btn bar-right" type="button">Done</button>
+      </header>
+      <div class="set-body">
+        <div id="folders-list">
+          <div class="set-section">
+            <p class="fold-intro">Choose the folder where your boards live. Keep it in iCloud to have the same boards on your iPhone and Mac.</p>
+          </div>
+          <div class="set-section" id="folder-rows-section">
+            <h2>Your folders</h2>
+            <div class="set-group" id="folder-rows"></div>
+          </div>
+          <div class="set-section fold-actions">
+            <button id="folder-create" class="btn primary fold-btn" type="button">Create new folder</button>
+            <button id="folder-open" class="btn fold-btn" type="button">Choose existing folder…</button>
+          </div>
+        </div>
+        <form id="folders-new" hidden>
+          <div class="set-section">
+            <h2>Folder name</h2>
+            <input id="folder-name" class="fold-input" type="text" placeholder="My boards" spellcheck="false" autocomplete="off" autocapitalize="words" enterkeyhint="done" />
+          </div>
+          <div class="set-section">
+            <h2>Location</h2>
+            <div class="set-group" role="radiogroup" aria-label="Location">
+              <button id="loc-icloud" class="set-row fold-loc" type="button" role="radio">
+                <span class="fold-loc-text"><span>iCloud</span><span class="fold-sub" id="loc-icloud-sub">Syncs between your iPhone and Mac.</span></span>
+                <svg class="set-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>
+              </button>
+              <button id="loc-local" class="set-row fold-loc" type="button" role="radio">
+                <span class="fold-loc-text"><span id="loc-local-name">On this device</span><span class="fold-sub">Only on this device.</span></span>
+                <svg class="set-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="set-section fold-actions">
+            <button id="folder-make" class="btn primary fold-btn" type="submit">Create folder</button>
+          </div>
+        </form>
       </div>
     </section>
     <div id="modal-backdrop" hidden>
