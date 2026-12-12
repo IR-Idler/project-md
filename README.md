@@ -111,11 +111,16 @@ from the GitHub download in two ways:
 
 1. Certificates → create **Apple Distribution** and **Mac Installer Distribution**,
    download both and double-click them to add them to the keychain.
-2. Identifiers → `com.projectmd.board` (already exists for iOS) → make sure macOS is allowed.
+2. Identifiers → `com.projectmd.board` (already exists for iOS) → make sure macOS is allowed
+   and **iCloud** (container `iCloud.com.projectmd.board`) is on. The iPhone setup in Xcode
+   already turned it on.
 3. Profiles → new **Mac App Store Connect** profile for `com.projectmd.board` with the
    Apple Distribution certificate. Save it as `src-tauri/appstore/embedded.provisionprofile`
-   (git ignores it).
-4. App Store Connect → Project MD → add the **macOS** platform. The Mac version
+   (git ignores it). Make it **after** iCloud is on, so the profile includes it; without
+   iCloud in the profile the app won't start.
+4. In App Store Connect → Project MD → **Pricing and Availability**, turn off
+   "iPhone and iPad Apps on Apple Silicon Macs", so Mac users get the real Mac app.
+5. App Store Connect → Project MD → add the **macOS** platform. The Mac version
    shares the iPhone app's listing; it needs its own Mac screenshots (e.g. 2880×1800).
 
 **Each release:**

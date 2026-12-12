@@ -1,7 +1,7 @@
 ---
 name: Project MD
 tagline: Lightweight Kanban board where every board is a plain Markdown file
-status: beta
+status: 1.0 release candidate
 platform: macOS, iOS (TestFlight beta)
 logo: src-tauri/icons/icon.png
 website: https://ir-idler.github.io/project-md/
@@ -23,7 +23,8 @@ A Kanban board for one-person teams. Lists are `##` headings, cards are `###` he
 ## Current state
 - macOS download available on GitHub Releases (signed and notarized)
 - iPhone and iPad: TestFlight beta (https://testflight.apple.com/join/BHt86z9U)
-- Board folders (pick a folder once, like an Obsidian vault; iCloud syncs iPhone and Mac): on main, in the next release
+- Version 1.0.0 prepared for the App Store (iPhone, iPad, Mac) and the GitHub Mac download
+- Board folders (pick a folder once, like an Obsidian vault; iCloud syncs iPhone and Mac)
 - Windows: later
 
 ## Design language

@@ -18,5 +18,20 @@
 	<string>PYSRU834C2.com.projectmd.board</string>
 	<key>com.apple.developer.team-identifier</key>
 	<string>PYSRU834C2</string>
+	<!-- Board folders in iCloud ("iCloud Drive › Project MD"), shared with the iPhone app. -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.projectmd.board</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+	</array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>iCloud.com.projectmd.board</string>
+	</array>
+	<key>com.apple.developer.icloud-container-environment</key>
+	<string>Production</string>
 </dict>
 </plist>

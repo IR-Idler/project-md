@@ -144,8 +144,9 @@ Main state in `main.ts`: `tabs` (one per open file: `path`, parsed `board`,
 - **iCloud permission:** the iPhone app's entitlements
   (`src-tauri/gen/apple/project-md_iOS/project-md_iOS.entitlements`) and
   `src-tauri/Info.ios.plist` (`NSUbiquitousContainers`) declare the container.
-  The Mac App Store build doesn't have it yet, so iCloud folders are greyed out
-  there until its entitlements and profile get iCloud too.
+  The Mac App Store build has the same in `src-tauri/appstore/` (plus
+  `icloud-container-environment: Production`); its provisioning profile must
+  include iCloud, or the app won't start.
 
 Anything new that reads or writes files must go through `to_path()`, or it
 will break in the sandbox and on iOS.
