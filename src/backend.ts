@@ -29,9 +29,132 @@ export const isAppStoreBuild: Promise<boolean> = isNative
   ? invoke<boolean>("app_store_build").catch(() => false)
   : Promise.resolve(false);
 
-/** iOS: make a new board in the app's Documents folder; returns its path. */
-export function createBoard(name: string): Promise<string> {
-  return invoke<string>("create_board", { name });
+/**
+ * Makes a new board and returns its path: in `folder` (a board folder) when
+ * given, otherwise (iOS) in the app's Documents folder.
+ */
+export function createBoard(name: string, folder?: string): Promise<string> {
+  if (!isNative) {
+    const dir = folder ?? "/demo";
+    let path = `${dir}/${name}.md`;
+    for (let n = 2; demo.has(path); n++) path = `${dir}/${name} ${n}.md`;
+    demo.set(path, "## To do\n\n## Doing\n\n## Done\n");
+    demoFolderChanged(dir);
+    return Promise.resolve(path);
+  }
+  return invoke<string>("create_board", { name, folder: folder ?? null });
+}
+
+// ---------------------------------------------------------------- board folders
+
+export type FolderKind = "icloud" | "local" | "other";
+export interface FolderEntry {
+  name: string;
+  path: string;
+  kind: FolderKind;
+  boards: number;
+}
+export interface BoardEntry {
+  name: string;
+  path: string;
+  /** Last change, ms since 1970. */
+  modified: number;
+  /** Still being downloaded from iCloud. */
+  cloud: boolean;
+}
+
+/** Where new folders go: the app's iCloud Drive folder (null if not available) and this device. */
+export function folderRoots(): Promise<{ icloud: string | null; local: string }> {
+  if (!isNative) return Promise.resolve({ icloud: "/demo/iCloud", local: "/demo/Local" });
+  return invoke("folder_roots");
+}
+
+/** Every board folder: in iCloud, on this device, plus `extra` folders opened elsewhere. */
+export function listFolders(extra: string[]): Promise<FolderEntry[]> {
+  if (!isNative) {
+    const out: FolderEntry[] = [];
+    const seen = new Set<string>();
+    for (const dir of [...demoDirs, ...extra]) {
+      if (seen.has(dir)) continue;
+      seen.add(dir);
+      const kind: FolderKind = dir.startsWith("/demo/iCloud/") ? "icloud" : dir.startsWith("/demo/Local/") ? "local" : "other";
+      out.push({ name: dir.split("/").pop()!, path: dir, kind, boards: demoBoards(dir).length });
+    }
+    return Promise.resolve(out);
+  }
+  return invoke("list_folders", { extra });
+}
+
+/** Makes a board folder (or reuses one of that name) and returns its path. */
+export function createFolder(name: string, icloud: boolean): Promise<string> {
+  if (!isNative) {
+    const dir = `/demo/${icloud ? "iCloud" : "Local"}/${name.replace(/[/\\:]/g, "-")}`;
+    demoDirs.add(dir);
+    return Promise.resolve(dir);
+  }
+  return invoke("create_folder", { name, icloud });
+}
+
+/**
+ * "Choose existing folder…": the folder picker. Returns the folder (a path, or
+ * on iPhone a file:// URL) or null when cancelled.
+ */
+export async function pickFolder(): Promise<string | null> {
+  if (isIOS) return invoke<string | null>("pick_folder");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const res = await open({ directory: true, canCreateDirectories: true });
+  return typeof res === "string" ? res : null;
+}
+
+/** The boards in a folder, sorted by name. */
+export function listBoards(path: string): Promise<BoardEntry[]> {
+  return isNative ? invoke("list_boards", { path }) : Promise.resolve(demoBoards(path));
+}
+
+/** Renames a board or board folder in place; returns the new path. */
+export function renameItem(path: string, name: string): Promise<string> {
+  if (isNative) return invoke<string>("rename_item", { path, name });
+  const clean = name.replace(/[/\\:]/g, "-").trim();
+  const dir = path.slice(0, path.lastIndexOf("/"));
+  if (demoDirs.has(path)) {
+    const to = `${dir}/${clean}`;
+    demoDirs.delete(path);
+    demoDirs.add(to);
+    for (const [k, v] of [...demo]) if (k.startsWith(path + "/")) (demo.delete(k), demo.set(to + k.slice(path.length), v));
+    return Promise.resolve(to);
+  }
+  const to = `${dir}/${clean}.md`;
+  if (demo.has(to)) return Promise.reject(`“${clean}.md” already exists.`);
+  demo.set(to, demo.get(path) ?? "");
+  demo.delete(path);
+  demoFolderChanged(dir);
+  return Promise.resolve(to);
+}
+
+/** Deletes a board (to the Trash / Recently Deleted where possible). */
+export function deleteBoard(path: string): Promise<void> {
+  if (isNative) return invoke("delete_board", { path });
+  demo.delete(path);
+  demoFolderChanged(path.slice(0, path.lastIndexOf("/")));
+  return Promise.resolve();
+}
+
+export function watchFolder(path: string): Promise<void> {
+  return isNative ? invoke("watch_folder", { path }) : Promise.resolve();
+}
+
+export function unwatchFolder(path: string): Promise<void> {
+  return isNative ? invoke("unwatch_folder", { path }) : Promise.resolve();
+}
+
+const folderListeners: ((path: string) => void)[] = [];
+/** A board appeared in, or left, a watched folder. */
+export function onFolderChanged(cb: (path: string) => void) {
+  if (isNative) listen<string>("folder-changed", (e) => cb(e.payload));
+  else folderListeners.push(cb);
+}
+function demoFolderChanged(dir: string) {
+  for (const cb of folderListeners) cb(dir);
 }
 
 const demo = new Map<string, string>([
@@ -49,6 +172,17 @@ demo.set(
     Array.from({ length: 25 }, (_, j) => `### Card ${i + 1}.${j + 1}\n\nSome notes for this card.\nSecond line.\n\n`).join(""),
   ).join(""),
 );
+
+// Browser preview: demo board folders.
+const demoDirs = new Set(["/demo/iCloud/Erik's boards", "/demo/Local/Scratch"]);
+function demoBoards(dir: string): BoardEntry[] {
+  return [...demo.keys()]
+    .filter((p) => p.startsWith(dir + "/") && !p.slice(dir.length + 1).includes("/"))
+    .map((p) => ({ name: p.slice(dir.length + 1).replace(/\.md$/, ""), path: p, modified: 0, cloud: false }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+demo.set("/demo/iCloud/Erik's boards/Project MD.md", demo.get("/demo/hello.md")!);
+demo.set("/demo/iCloud/Erik's boards/Groceries.md", "## Buy\n\n### Milk\n\n### Bread 🟨\n\n## Got\n");
 
 export function readFile(path: string): Promise<string> {
   if (isNative) return invoke<string>("read_file", { path });

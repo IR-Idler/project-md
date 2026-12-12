@@ -71,6 +71,8 @@ cd src-tauri && cargo check [--features app-store]
 | `backend.ts` | Thin layer over the Rust commands (`readFile`, `writeFile`, `watchFile`, …). In a plain browser it falls back to in-memory demo files. Also `isNative`, `isIOS`, `isAppStoreBuild`, haptics. |
 | `noteEditor.ts` | The card notes editor: a contenteditable with one `<div>` per line so checklist items get a hanging indent. The Markdown text stays the source of truth. |
 | `markdown.ts` | Read-only rendering of card notes on the board (bold, italic, code, links, checklists, search highlight). Builds DOM nodes, **never `innerHTML`**, so file content can't inject markup. |
+| `folders.ts` | Board folders (like Obsidian vaults): the folder screen, "New folder", the open folder (per device, `localStorage` `projectmd.folders`). `main.ts` lists the folder's boards in the + / board menus and creates new boards in it. |
+| `sheet.ts` | Shared bits: `onLongPress` (long press, or right-click on a Mac), the action sheet and a name prompt. Used for renaming/deleting boards and renaming/removing folders. |
 | `settings.ts` | Settings page (theme, version, update row, shortcut list). Settings are per device in `localStorage`. |
 | `updates.ts` | GitHub Mac app only: once a day asks the GitHub Releases API for a newer version and shows a notice. Skipped on iOS and in the App Store build. |
 | `styles.css` | All styling, light and dark. |
@@ -82,7 +84,19 @@ Main state in `main.ts`: `tabs` (one per open file: `path`, parsed `board`,
 ### Backend (`src-tauri/src/lib.rs`)
 
 - Commands: `read_file`, `write_file`, `watch_file`, `unwatch_file`,
-  `take_pending_opens`, `create_board` (iOS), `app_store_build`.
+  `watch_folder`, `unwatch_folder`, `take_pending_opens`, `create_board`,
+  `app_store_build`, and in `folders.rs`: `folder_roots`, `list_folders`,
+  `create_folder`, `list_boards`, `rename_item`, `delete_board` (to the
+  Trash / Recently Deleted), and `pick_folder` (iPhone/iPad: Apple's
+  Files picker in folder mode, `folder_picker.rs`, because the dialog plugin
+  can't pick folders on iOS; the folder's access and bookmark then go through
+  `scoped::access` like picked files).
+- **Board folders** (`folders.rs`): folders live in the app's iCloud container
+  (`iCloud.com.projectmd.board`, shown as "iCloud Drive › Project MD") or on the
+  device. iPhone and App Store builds ask iCloud for it; the GitHub Mac app reads
+  `~/Library/Mobile Documents/iCloud~com~projectmd~board/Documents` directly once
+  it exists. Boards iCloud hasn't downloaded yet (`.Name.md.icloud`) are listed
+  and downloaded on demand (`read_file` waits for them).
 - `to_path()` turns whatever path the UI has into a real path. It is where
   file URLs, security-scoped access and moved iOS Documents folders are handled.
 - **File watching:** the folder that holds each open board is watched (not the
@@ -126,6 +140,12 @@ Main state in `main.ts`: `tabs` (one per open file: `path`, parsed `board`,
   app's own Documents folder ("On My iPhone › Project MD") because iOS has no
   save panel that leaves a file we can keep writing to. That folder's absolute
   path changes on every update, so `relocate()` maps old saved paths onto it.
+
+- **iCloud permission:** the iPhone app's entitlements
+  (`src-tauri/gen/apple/project-md_iOS/project-md_iOS.entitlements`) and
+  `src-tauri/Info.ios.plist` (`NSUbiquitousContainers`) declare the container.
+  The Mac App Store build doesn't have it yet, so iCloud folders are greyed out
+  there until its entitlements and profile get iCloud too.
 
 Anything new that reads or writes files must go through `to_path()`, or it
 will break in the sandbox and on iOS.

@@ -990,10 +990,12 @@ mark {
   background: none;
   text-align: left;
   white-space: nowrap;
+  transition: background-color 0.12s ease;
 }
 @media (hover: hover) {
   .menu-item:hover {
-    background: var(--input);
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+    transition-duration: 0s; /* light up at once, fade out when leaving */
   }
 }
 .menu-item.active {
@@ -1004,6 +1006,21 @@ mark {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.menu-head {
+  padding: 6px 10px 2px 40px;
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+.menu-scroll {
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  overflow-y: auto;
 }
 .menu-check {
   width: 14px;
@@ -1106,7 +1123,8 @@ mark {
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-#settings-page {
+#settings-page,
+#folders-page {
   position: fixed;
   inset: 0;
   z-index: 110;
@@ -1309,6 +1327,206 @@ mark {
   }
 }
 
+/* ---------------------------------------------------------------- board folders */
+
+#folders-page {
+  z-index: 115;
+}
+.bar-btn {
+  position: absolute;
+  bottom: 7px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+.bar-right {
+  right: max(8px, env(safe-area-inset-right));
+  font-weight: 700;
+}
+.bar-left {
+  left: max(8px, env(safe-area-inset-left));
+}
+/* Mac: leave room for the window buttons. */
+.mac .bar-left {
+  left: 80px;
+}
+@media (hover: hover) {
+  .bar-btn:hover {
+    background: var(--tab-hover);
+  }
+}
+.fold-intro {
+  margin: 0 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.fold-row {
+  gap: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.fold-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fold-loc-text,
+.fold-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fold-row-text > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold-sub {
+  color: var(--muted);
+  font-size: 0.86em;
+}
+.fold-loc {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.fold-loc:disabled {
+  opacity: 0.55;
+}
+.fold-loc:disabled .fold-sub {
+  opacity: 1;
+}
+.fold-chev {
+  flex: none;
+  color: var(--muted);
+}
+.fold-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fold-btn {
+  align-self: stretch;
+  height: 40px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.fold-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  outline: none;
+}
+.fold-input:focus {
+  border-color: var(--muted);
+}
+.fold-empty {
+  padding: 14px 12px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .bar-btn {
+    bottom: 5px;
+    height: 36px;
+    font-size: 15px;
+  }
+  .fold-intro,
+  .fold-btn,
+  .fold-empty {
+    font-size: 15px;
+  }
+  .fold-btn,
+  .fold-input {
+    height: 48px;
+  }
+  .fold-input {
+    font-size: 16px; /* stops iOS zooming in on focus */
+  }
+}
+
+/* ---------------------------------------------------------------- action sheet (long press) */
+
+.as-backdrop {
+  align-items: center;
+  padding-top: 16px;
+}
+.action-sheet {
+  gap: 8px;
+  padding: 8px;
+  background: none;
+  box-shadow: none;
+}
+.as-title {
+  padding: 10px 12px 2px;
+  border-radius: 12px 12px 0 0;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.as-group {
+  display: flex;
+  flex-direction: column;
+  margin-top: -8px;
+  overflow: hidden;
+  border-radius: 0 0 12px 12px;
+  background: var(--card);
+}
+.as-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+.as-btn.danger {
+  color: var(--c0);
+}
+.as-cancel {
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .as-btn:hover {
+    background: var(--card-row);
+  }
+}
+.as-btn:active {
+  background: var(--card-row);
+}
+@media (max-width: 700px) {
+  .as-backdrop {
+    align-items: flex-end;
+    padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .action-sheet {
+    width: 100%;
+  }
+  .as-title {
+    font-size: 13px;
+  }
+  .as-btn {
+    min-height: 54px;
+    font-size: 17px;
+  }
+}
+
 /* ---------------------------------------------------------------- filter */
 
 #filter-wrap {
@@ -1418,9 +1636,94 @@ mark {
     overflow-y: auto;
     min-width: 0;
   }
+  #board-pop {
+    max-height: 72vh;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 14px;
+  }
   #board-pop .menu-item {
     padding: 11px 12px;
     font-size: 15px;
+  }
+  /* Folder at the top, boards in the middle, actions at the bottom. */
+  .bp-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: left;
+  }
+  .bp-head-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    font-weight: 700;
+  }
+  .bp-chev {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .bp-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bp-none {
+    padding: 14px 12px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .bp-foot {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--top);
+  }
+  .bp-act {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 11px 4px 12px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .bp-act + .bp-act {
+    box-shadow: inset 1px 0 0 var(--line);
+  }
+  .bp-act:active,
+  .bp-head:active {
+    background: var(--tab-hover);
+  }
+  .bp-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bp-head .bp-icon {
+    color: var(--muted);
   }
   .icon-btn,
   #filter-btn {

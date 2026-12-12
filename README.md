@@ -45,6 +45,24 @@ Text below the card     -> the card's notes
 - Drag cards between lists, drag list headers to reorder, double-click a header to rename
 - The header shows the card count; hover it for "sort by urgency" and delete, › hides the cards
 
+**Board folders**
+- On first launch the app asks where your boards live, like an Obsidian vault:
+  create a folder in **iCloud** (same boards on iPhone and Mac) or on this device,
+  or choose any existing folder (Files on iPhone, Finder on Mac)
+- A folder in iCloud is the app's own folder, "iCloud Drive › Project MD", in
+  Files and Finder. The GitHub Mac app finds it once the iPhone app has made it;
+  before that it can use any folder in iCloud Drive with "Choose existing folder…"
+- New boards go straight into the open folder (only the name is asked), and the
+  + menu (Mac) or the board menu (iPhone) lists every board in it
+- Switch folders with ⇧⌘O, File › Board Folders…, the + / board menu or Settings › Board folder
+- iPhone: long press a board in the board menu; Mac: right-click its tab.
+  Then **Rename** or **Delete**
+  (moves it to the Trash on a Mac, to Recently Deleted in Files on iPhone)
+- Long press (Mac: right-click) a folder in Board Folders: **Rename** or **Remove from Board Folders**
+  (only takes it off the list; the folder and its boards stay where they are,
+  and choosing the folder again brings it back)
+- "Open file…" still opens single files from anywhere
+
 **Board**
 - ⌘F search (matches are highlighted) · Filter button: by color and urgency
 - ⌘+ / ⌘− / ⌘0 zoom · ⌘O open files · ⌘N new board · ⌘W close tab · ⌘1–9 switch tabs
