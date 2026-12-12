@@ -81,7 +81,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 14px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
@@ -117,7 +117,7 @@ textarea {
 #topbar {
   position: relative;
   flex: none;
-  height: 40px;
+  height: 46px;
   display: flex;
   align-items: stretch;
   gap: 8px;
@@ -129,6 +129,10 @@ textarea {
 /* room for the macOS window buttons */
 .mac #topbar {
   padding-left: 80px;
+}
+/* On the Mac, Settings lives in the app menu (Project MD › Settings…, ⌘,). */
+.mac #settings-btn {
+  display: none;
 }
 
 #tabs {
@@ -192,7 +196,7 @@ textarea {
 
 .btn {
   align-self: center;
-  height: 26px;
+  height: 30px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -220,8 +224,8 @@ textarea {
   align-self: center;
 }
 #search {
-  width: 210px;
-  height: 26px;
+  width: 230px;
+  height: 30px;
   padding: 0 26px 0 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -234,7 +238,7 @@ textarea {
 #search-clear {
   position: absolute;
   right: 3px;
-  top: 3px;
+  top: 5px;
   width: 20px;
   height: 20px;
   border: 0;
@@ -252,7 +256,7 @@ textarea {
 /* ---------------------------------------------------------------- board */
 
 #board {
-  font-size: calc(13px * var(--z, 1));
+  font-size: calc(14.5px * var(--z, 1));
   flex: 1;
   min-height: 0;
   display: flex;
@@ -265,7 +269,7 @@ textarea {
 
 .column {
   flex: none;
-  width: calc(270px * var(--z, 1));
+  width: calc(290px * var(--z, 1));
   max-height: 100%;
   display: flex;
   flex-direction: column;
@@ -526,8 +530,8 @@ textarea {
 
 .add-list {
   flex: none;
-  width: calc(270px * var(--z, 1));
-  height: 40px;
+  width: calc(290px * var(--z, 1));
+  height: 44px;
   border: 1px dashed var(--line);
   border-radius: 14px;
   background: none;
@@ -550,13 +554,13 @@ textarea {
 }
 .col-placeholder {
   flex: none;
-  width: calc(270px * var(--z, 1));
+  width: calc(290px * var(--z, 1));
   border-radius: 14px;
   background: color-mix(in srgb, var(--text) 5%, transparent);
   border: 1px dashed color-mix(in srgb, var(--text) 25%, transparent);
 }
 .ghost {
-  font-size: calc(13px * var(--z, 1));
+  font-size: calc(14.5px * var(--z, 1));
   position: fixed;
   z-index: 1000;
   margin: 0;
@@ -619,7 +623,13 @@ body.dragging * {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+  text-align: center;
+  line-height: 1.7;
   color: var(--muted);
+}
+#empty p {
+  text-wrap: balance;
 }
 .empty-actions {
   display: flex;
@@ -632,6 +642,15 @@ body.dragging * {
 .hint {
   color: var(--muted);
   font-size: 12px;
+}
+.hint span {
+  white-space: nowrap;
+}
+/* A phone has no keyboard for the color keys. */
+@media (max-width: 700px) {
+  .hint-keys {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------- card modal */
@@ -947,7 +966,7 @@ mark {
 .menu-pop {
   position: absolute;
   left: 0;
-  top: 32px;
+  top: 36px;
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -1304,7 +1323,7 @@ mark {
 #filter-pop {
   position: absolute;
   right: 0;
-  top: 32px;
+  top: 36px;
   z-index: 50;
   display: flex;
   flex-direction: column;
